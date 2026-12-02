@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {atomic,display,verify} from '../src/core.js';
+test('exact base units',()=>{assert.equal(atomic('0.000000001',9),'1');assert.equal(display('100000001',9),'0.100000001');assert.throws(()=>atomic('1.0000001',6));assert.throws(()=>atomic('0',9));});
+test('quote safeguards',()=>{const p={inputMint:'a',outputMint:'b',amount:'1000',slippageBps:'50'};const q={...p,inAmount:'1000',outAmount:'10000',otherAmountThreshold:'9950',swapMode:'ExactIn',routePlan:[{}],swapInstruction:{}};assert.equal(verify(q,p),q);assert.throws(()=>verify({...q,otherAmountThreshold:'9000'},p));assert.throws(()=>verify({...q,platformFee:{feeBps:5}},p));assert.throws(()=>verify({...q,tipInstruction:{}},p));});

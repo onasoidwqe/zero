@@ -1,10 +1,7 @@
 # ZERO
 
-Zero added platform fees. A non-custodial Solana swap interface powered by Jupiter Metis. Network fees, underlying pool fees and account rent may apply.
-
-## Deployment
-Connect this repository to Netlify (main branch), set `JUPITER_API_KEY` and `SOLANA_RPC_URL` as server-side environment variables, then deploy. `ENABLE_MAINNET_SWAPS=true` enables signing after a private end-to-end test. Leave unset for quote-only mode.
+Zero added platform fees. Non-custodial Solana swap UI powered by Jupiter Metis.
 
 [Deploy to Netlify](https://app.netlify.com/start/deploy?repository=https://github.com/onasoidwqe/zero)
 
-No token address is published until supplied by the owner. Never commit wallet keys or API credentials.
+Set `JUPITER_API_KEY` and `SOLANA_RPC_URL` in Netlify Functions environment. Leave `ENABLE_MAINNET_SWAPS=false` until tested privately. Set true and redeploy for mainnet testing. Never publish API keys or wallet secrets. Pool fees, network fees and token-account rent may apply. This is a single-router MVP, not an independently audited aggregator. Run `npm test` and `npm run build` before deployment.
