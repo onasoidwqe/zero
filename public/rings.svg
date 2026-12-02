@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" fill="none">
+<defs>
+ <linearGradient id="silver" x1="140" y1="65" x2="385" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#f8f8ff"/><stop offset=".19" stop-color="#a4abc9"/><stop offset=".38" stop-color="#545b83"/><stop offset=".62" stop-color="#20253f"/><stop offset=".84" stop-color="#929dff"/><stop offset="1" stop-color="#e4e6ff"/></linearGradient>
+ <linearGradient id="violet" x1="330" y1="69" x2="525" y2="365" gradientUnits="userSpaceOnUse"><stop stop-color="#f3edff"/><stop offset=".17" stop-color="#afa6ff"/><stop offset=".37" stop-color="#6f5bf9"/><stop offset=".58" stop-color="#3022a0"/><stop offset=".8" stop-color="#5545ec"/><stop offset="1" stop-color="#a3a6ff"/></linearGradient>
+ <linearGradient id="sEdge" x1="180" y1="45" x2="340" y2="400" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".28" stop-color="#abb4e6" stop-opacity=".85"/><stop offset=".57" stop-color="#58618b" stop-opacity=".3"/><stop offset=".92" stop-color="#f1efff"/><stop offset="1" stop-color="#aeb6fa"/></linearGradient>
+ <linearGradient id="vEdge" x1="355" y1="42" x2="510" y2="400" gradientUnits="userSpaceOnUse"><stop stop-color="#f7efff"/><stop offset=".32" stop-color="#c5bfff"/><stop offset=".65" stop-color="#4738ca" stop-opacity=".5"/><stop offset="1" stop-color="#aeb4ff"/></linearGradient>
+ <radialGradient id="sLight" cx="0" cy="0" r="1" gradientTransform="matrix(109 10 -9 95 160 110)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="sLight2" cx="0" cy="0" r="1" gradientTransform="matrix(100 -65 37 57 341 323)" gradientUnits="userSpaceOnUse"><stop stop-color="#f3f5ff" stop-opacity=".9"/><stop offset=".42" stop-color="#a2b3ff" stop-opacity=".42"/><stop offset="1" stop-color="#b0baff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vLight" cx="0" cy="0" r="1" gradientTransform="matrix(120 44 -33 91 405 83)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#d8c9ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vLight2" cx="0" cy="0" r="1" gradientTransform="matrix(96 -51 38 72 518 333)" gradientUnits="userSpaceOnUse"><stop stop-color="#a7b3ff" stop-opacity=".95"/><stop offset="1" stop-color="#8f99ff" stop-opacity="0"/></radialGradient>
+ <filter id="halo" x="-60%" y="-70%" width="220%" height="240%"><feGaussianBlur stdDeviation="17"/></filter>
+ <clipPath id="front"><path d="M0 220H640V440H0Z"/></clipPath>
+ <g id="left"><circle cx="238" cy="220" r="153" stroke="url(#silver)" stroke-width="76"/><circle cx="238" cy="220" r="153" stroke="url(#sLight)" stroke-width="76"/><circle cx="238" cy="220" r="153" stroke="url(#sLight2)" stroke-width="76"/><circle cx="238" cy="220" r="191" stroke="url(#sEdge)" stroke-width="2.1"/><circle cx="238" cy="220" r="115" stroke="url(#sEdge)" stroke-width="1.5" opacity=".8"/></g>
+ <g id="right"><circle cx="402" cy="220" r="153" stroke="url(#violet)" stroke-width="76"/><circle cx="402" cy="220" r="153" stroke="url(#vLight)" stroke-width="76"/><circle cx="402" cy="220" r="153" stroke="url(#vLight2)" stroke-width="76"/><circle cx="402" cy="220" r="191" stroke="url(#vEdge)" stroke-width="2"/><circle cx="402" cy="220" r="115" stroke="url(#vEdge)" stroke-width="1.4" opacity=".75"/></g>
+</defs>
+<circle cx="402" cy="220" r="157" stroke="#6855f4" stroke-width="74" opacity=".19" filter="url(#halo)"/>
+<use href="#left"/><use href="#right"/><use href="#left" clip-path="url(#front)"/>
+</svg>
