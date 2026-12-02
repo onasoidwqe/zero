@@ -15,3 +15,5 @@ export function verify(q,p){
  if(q.tipInstruction||!q.swapInstruction||String(q.transactionVersion??0)!=='0'||!Array.isArray(q.routePlan)||!q.routePlan.length)throw Error('Unsupported route.');
  return q;
 }
+// Reserve a small SOL buffer for fees and potential account creation, not a fee estimate.
+export function portion(balance,decimals,percent,isSol=false){if(![25,50,75,100].includes(percent))throw Error('Invalid percentage.');if(!balance||balance==='0')return '0';const total=BigInt(atomic(balance,decimals));const reserve=isSol?5000000n:0n;const available=total>reserve?total-reserve:0n;return display(String(available*BigInt(percent)/100n),decimals);}
