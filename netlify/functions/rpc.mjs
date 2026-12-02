@@ -6,7 +6,7 @@ export default async function(req){
  try{const raw=await req.text();if(raw.length>10000)return json({error:'Request too large'},400);const x=JSON.parse(raw);
  if(!x||x.jsonrpc!=='2.0'||!allowed.has(x.method)||!Array.isArray(x.params)||!['number','string'].includes(typeof x.id))return json({error:'RPC method not allowed'},400);
  if(['simulateTransaction','sendTransaction','getFeeForMessage'].includes(x.method)&&(typeof x.params[0]!=='string'||x.params[0].length>1800))return json({error:'Invalid transaction'},400);
- if(x.method==='sendTransaction'){if(Netlify.env.get('ENABLE_MAINNET_SWAPS')!=='true')return json({error:'Mainnet signing is disabled.'},403);x.params=[x.params[0],{encoding:'base64',skipPreflight:false,preflightCommitment:'confirmed',maxRetries:2}];}
+ if(x.method==='sendTransaction'){if(Netlify.env.get('ENABLE_MAINNET_SWAPS')!=='true')return json({error:'Mainnet signing is disabled.'},403);x.params=[x.params[0],{encoding:'base64',skipPreflight:false,preflightCommitment:'confirmed'}];}
  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(x),signal:AbortSignal.timeout(10000)});return json(await r.json(),r.ok?200:502);
  }catch{return json({error:'RPC unavailable'},502);}
 }

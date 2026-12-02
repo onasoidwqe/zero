@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Keypair,SystemProgram,TransactionMessage,VersionedTransaction} from '@solana/web3.js';
 globalThis.location??={origin:'https://example.com'};
-const {signAndSubmit,checkExactTransaction}=await import('../src/transaction.js');
+const {signAndSubmit,checkExactTransaction,confirmationStatus}=await import('../src/transaction.js');
 function fixture(){
  const payer=Keypair.generate(),recipient=Keypair.generate().publicKey;
  const tx=new VersionedTransaction(new TransactionMessage({payerKey:payer.publicKey,recentBlockhash:Keypair.generate().publicKey.toBase58(),instructions:[SystemProgram.transfer({fromPubkey:payer.publicKey,toPubkey:recipient,lamports:1})]}).compileToV0Message());
@@ -43,4 +43,28 @@ test('signed simulation failure prevents sending signed bytes',async()=>{
  connection.simulateTransaction=async(t,opts)=>opts.sigVerify?{value:{err:'InstructionError'}}:simulate(t,opts);
  await assert.rejects(signAndSubmit(wallet,account,tx,()=>assert.fail('signature callback'),connection),/Signed transaction failed simulation/);
  assert.deepEqual(calls.map(x=>x.kind),['simulate','wallet']);
+});
+
+test('RPC preflight rejection does not publish an explorer signature',async()=>{
+ const {tx,calls,connection,account,wallet}=fixture();
+ connection.sendRawTransaction=async()=>{throw Error('Transaction simulation failed: Blockhash not found');};
+ await assert.rejects(signAndSubmit(wallet,account,tx,()=>assert.fail('signature callback'),connection),/Network rejected/);
+});
+test('transport failure retains original signature as unacknowledged',async()=>{
+ const {tx,connection,account,wallet}=fixture();let state;
+ connection.sendRawTransaction=async()=>{throw Error('Network timeout');};
+ const sig=await signAndSubmit(wallet,account,tx,(s,meta)=>{state={s,meta};},connection);
+ assert.equal(state.s,sig);assert.equal(state.meta.acknowledged,false);
+});
+test('confirmation only expires after finalized height and second history check',async()=>{
+ let queries=0;const connection={getSignatureStatuses:async()=>{queries++;return {value:[null]};},getBlockHeight:async commitment=>{assert.equal(commitment,'finalized');return 101;}};
+ assert.equal(await confirmationStatus('sig',100,connection),'expired');assert.equal(queries,2);
+});
+test('late confirmed status wins over expiration',async()=>{
+ let queries=0;const connection={getSignatureStatuses:async()=>({value:[++queries===1?null:{confirmationStatus:'confirmed',err:null}]}),getBlockHeight:async()=>101};
+ assert.equal(await confirmationStatus('sig',100,connection),'confirmed');
+});
+test('processed failure is not treated as final',async()=>{
+ const connection={getSignatureStatuses:async()=>({value:[{confirmationStatus:'processed',err:{InstructionError:[1,'Custom']}}]})};
+ assert.equal(await confirmationStatus('sig',100,connection),'pending');
 });

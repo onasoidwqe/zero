@@ -9,12 +9,24 @@ function checkedBytes(tx){
  if(bytes.length>MAX_TX_BYTES)throw Error('Transaction is too large to safely sign. Request a new route.');
  return bytes;
 }
+export function simulationReason(err){
+ if(err==='BlockhashNotFound')return 'Transaction expired. Get a fresh quote.';
+ if(err==='InsufficientFundsForFee')return 'Not enough SOL to pay the network fee.';
+ if(err==='AccountNotFound')return 'A required account is missing. Check wallet balance and refresh the quote.';
+ if(err?.InstructionError){
+  const [index,detail]=err.InstructionError;
+  if(detail?.Custom===6001)return 'Price changed beyond your slippage tolerance. Get a fresh quote.';
+  if(detail?.Custom===6024||detail==='InsufficientFunds')return 'Insufficient funds for the swap or account creation. Leave enough SOL for fees and rent.';
+  return 'Route instruction '+(index+1)+' failed ('+(detail?.Custom!=null?'program error '+detail.Custom:typeof detail==='string'?detail:'instruction error')+'). Get a fresh quote.';
+ }
+ return 'Transaction simulation failed ('+(typeof err==='string'?err:'RPC execution error')+'). Get a fresh quote.';
+}
 export async function checkExactTransaction(tx,{connection=rpc,signed=false}={}){
  checkedBytes(tx);
  const fee=await connection.getFeeForMessage(tx.message,'confirmed');
  if(fee.value===null||fee.value>200000)throw Error('Transaction expired or network fee above safety cap. Request a fresh quote.');
  const sim=await connection.simulateTransaction(tx,{sigVerify:signed,replaceRecentBlockhash:false,commitment:'confirmed'});
- if(sim.value.err)throw Error(signed?'Signed transaction failed simulation. Nothing was sent.':'Transaction failed simulation. Refresh the quote and check your balance and slippage.');
+ if(sim.value.err)throw Error((signed?'Signed transaction failed simulation. Nothing was sent. ':'Transaction failed simulation. ')+simulationReason(sim.value.err));
  return fee.value;
 }
 export async function prepare(q,p){
@@ -31,7 +43,7 @@ export async function prepare(q,p){
  if(body.some(i=>i.keys.some(k=>k.isSigner&&!k.pubkey.equals(payer))))throw Error('Unexpected signer.');
  let micro=0n;for(const x of q.computeBudgetInstructions||[]){const d=Buffer.from(x.data,'base64');if(x.programId!==ComputeBudgetProgram.programId.toBase58()||d.length!==9||d[0]!==3)throw Error('Unexpected compute instruction.');micro=d.readBigUInt64LE(1);if(micro>100000n)micro=100000n;}
  const make=units=>new VersionedTransaction(new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[ComputeBudgetProgram.setComputeUnitLimit({units}),ComputeBudgetProgram.setComputeUnitPrice({microLamports:micro}),...body]}).compileToV0Message(alts));
- const estimate=make(1400000);checkedBytes(estimate);const sim=await rpc.simulateTransaction(estimate,{sigVerify:false,replaceRecentBlockhash:false,commitment:'confirmed'});if(sim.value.err)throw Error('Simulation failed. Check balance, route and slippage.');
+ const estimate=make(1400000);checkedBytes(estimate);const sim=await rpc.simulateTransaction(estimate,{sigVerify:false,replaceRecentBlockhash:false,commitment:'confirmed'});if(sim.value.err)throw Error(simulationReason(sim.value.err));
  const tx=make(Math.min(1400000,Math.ceil((sim.value.unitsConsumed||1400000)*1.2)+30000));const fee=await checkExactTransaction(tx);
  return {tx,fee,lastValidBlockHeight:bh.lastValidBlockHeight};
 }
@@ -54,7 +66,29 @@ export async function signAndSubmit(wallet,account,tx,onSignature,connection=rpc
  // Always verify the actual signed bytes, including any validated wallet safety instructions.
  // Never remove or rewrite the wallet's protections.
  await checkExactTransaction(signed,{connection,signed:true});
- const sig=base58(signed.signatures[0]);onSignature(sig);
- try{await connection.sendRawTransaction(checkedBytes(signed),{skipPreflight:false,preflightCommitment:'confirmed',maxRetries:2});}catch{}return sig;
+ const sig=base58(signed.signatures[0]);
+ let returned;try{returned=await connection.sendRawTransaction(checkedBytes(signed),{skipPreflight:false,preflightCommitment:'confirmed'});}catch(e){
+  // Explicit preflight rejection means the node did not forward these bytes. A transport failure is ambiguous.
+  if(/transaction simulation failed|transaction signature verification failure|signature verification failed/i.test(String(e?.message||'')))throw Error('Network rejected the transaction before broadcast. '+String(e.message).split('Logs:')[0].slice(0,240));
+  onSignature(sig,{acknowledged:false});return sig;
+ }
+ onSignature(sig,{acknowledged:returned===sig});return sig;
 }
-export async function confirm(sig,height){for(let i=0;i<35;i++){try{const s=(await rpc.getSignatureStatuses([sig],{searchTransactionHistory:true})).value[0];if(s?.err)return 'failed';if(['confirmed','finalized'].includes(s?.confirmationStatus))return 'confirmed';if(!s&&await rpc.getBlockHeight('confirmed')>height)return 'unknown';}catch{}await new Promise(r=>setTimeout(r,1800));}return 'unknown';}
+export async function confirmationStatus(sig,height,connection=rpc){
+ const status=async()=>(await connection.getSignatureStatuses([sig],{searchTransactionHistory:true})).value[0];
+ const terminal=s=>['confirmed','finalized'].includes(s?.confirmationStatus)?(s.err?'failed':'confirmed'):null;
+ const first=await status();const result=terminal(first);if(result)return result;
+ // Only unlock after finalized block height has passed validity and a second history query finds no transaction.
+ if(!first&&Number.isSafeInteger(height)&&await connection.getBlockHeight('finalized')>height){
+  const again=await status();return terminal(again)||(!again?'expired':'pending');
+ }
+ return 'pending';
+}
+export async function confirm(sig,height,onUncertain=()=>{}){
+ let attempts=0;
+ for(;;){
+  try{const state=await confirmationStatus(sig,height);if(state!=='pending')return state;}catch{}
+  if(++attempts%20===0)onUncertain();
+  await new Promise(r=>setTimeout(r,3000));
+ }
+}
