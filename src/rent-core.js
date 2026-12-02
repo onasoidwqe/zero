@@ -1,0 +1,3 @@
+export const TOKEN_PROGRAM='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+export function eligible(entry,owner){const a=entry?.account,i=a?.data?.parsed?.info;return a?.owner===TOKEN_PROGRAM&&a?.data?.parsed?.type==='account'&&i?.owner===owner&&(!i.closeAuthority||i.closeAuthority===owner)&&i.state==='initialized'&&i.isNative===false&&i.tokenAmount?.amount==='0'&&Number.isSafeInteger(a.lamports)&&a.lamports>0;}
+export function selectAccounts(entries,owner){return entries.filter(e=>eligible(e,owner)).map(e=>({address:typeof e.pubkey==='string'?e.pubkey:e.pubkey.toBase58(),mint:e.account.data.parsed.info.mint,lamports:e.account.lamports}));}

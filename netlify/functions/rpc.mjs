@@ -1,6 +1,6 @@
 const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'no-store'}});
 export const config={path:'/api/rpc',method:'POST',rateLimit:{action:'rate_limit',aggregateBy:'ip',windowSize:60,windowLimit:90}};
-const allowed=new Set(['getBalance','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getBlockHeight','getTokenAccountsByOwner']);
+const allowed=new Set(['getBalance','getFeeForMessage','simulateTransaction','sendTransaction','getSignatureStatuses','getBlockHeight','getLatestBlockhash','getTokenAccountsByOwner']);
 export default async function(req){
  const url=Netlify.env.get('SOLANA_RPC_URL');if(!url)return json({error:'Mainnet RPC is not configured.'},503);
  try{const raw=await req.text();if(raw.length>10000)return json({error:'Request too large'},400);const x=JSON.parse(raw);
