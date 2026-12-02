@@ -1,0 +1,4 @@
+import {eligible} from './rent-core.js';
+export function fundedAccounts(entries,owner,mint){return entries.flatMap(e=>{const a=e?.account,i=a?.data?.parsed?.info;if(i?.mint!==mint||!/^\d+$/.test(i?.tokenAmount?.amount||'')||BigInt(i.tokenAmount.amount)<=0n)return [];const normalized={...e,account:{...a,owner:typeof a.owner==='string'?a.owner:a.owner.toBase58(),data:{...a.data,parsed:{...a.data.parsed,info:{...i,tokenAmount:{...i.tokenAmount,amount:'0'}}}}}};return eligible(normalized,owner)?[{address:typeof e.pubkey==='string'?e.pubkey:e.pubkey.toBase58(),mint,lamports:a.lamports,amount:i.tokenAmount.amount}]:[];});}
+export function estimateRecovery(accounts,amount){if(accounts.length!==1||accounts[0].amount!==amount)return null;return Math.max(0,accounts[0].lamports-5000);}
+export function combinedValue(delta,netLamports,solUsd){return Number.isFinite(delta)&&Number.isFinite(netLamports)&&Number.isFinite(solUsd)&&solUsd>0?delta+netLamports/1e9*solUsd:null;}
